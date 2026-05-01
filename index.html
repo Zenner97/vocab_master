@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vocab Master - Учи английский</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        
+        body { font-family: 'Inter', sans-serif; }
+        
+        .perspective-1000 { perspective: 1000px; }
+        .transform-style-3d { transform-style: preserve-3d; }
+        .backface-hidden { backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+        
+        /* Скрытие скроллбара для навигации */
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Гарантируем строчные буквы в тесте */
+        .force-lowercase { text-transform: lowercase !important; }
+
+        [onclick] { cursor: pointer; }
+    </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800">
+
+    <!-- Header -->
+    <header class="bg-indigo-600 text-white shadow-md sticky top-0 z-10">
+        <div class="max-w-4xl mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <h1 class="text-2xl font-bold flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="M8 7h6"/><path d="M8 11h8"/></svg>
+                    Vocab Master
+                </h1>
+            </div>
+            
+            <nav class="flex space-x-1 mt-6 overflow-x-auto pb-2 scrollbar-hide" id="main-nav">
+                <button onclick="switchTab('study')" id="tab-study" class="nav-btn flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-white text-indigo-700">
+                    Dictionary
+                </button>
+                <button onclick="switchTab('flashcards')" id="tab-flashcards" class="nav-btn flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-indigo-100 hover:bg-indigo-500">
+                    Flashcards
+                </button>
+                <button onclick="switchTab('quiz')" id="tab-quiz" class="nav-btn flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-indigo-100 hover:bg-indigo-500">
+                    Quiz
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-4xl mx-auto px-4 py-8">
+        
+        <!-- Tab: Dictionary -->
+        <section id="content-study" class="tab-content space-y-6">
+            <div class="relative">
+                <input type="text" id="search-input" oninput="filterDictionary()" placeholder="Search words or translations..." class="w-full pl-4 pr-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm">
+            </div>
+            <div id="dictionary-grid" class="grid gap-4 sm:grid-cols-2">
+                <!-- Data injected by JS -->
+            </div>
+        </section>
+
+        <!-- Tab: Flashcards -->
+        <section id="content-flashcards" class="tab-content hidden space-y-6 max-w-lg mx-auto">
+            <div class="flex justify-between items-center mb-4">
+                <span id="card-counter" class="text-sm font-semibold text-slate-500">Card 1 of 0</span>
+                <button onclick="shuffleCards()" class="text-sm text-indigo-600 font-medium flex items-center gap-1">Shuffle</button>
+            </div>
+            <div class="w-full h-80 perspective-1000">
+                <div id="flashcard-inner" class="relative w-full h-full transition-transform duration-500 transform-style-3d">
+                    <!-- Front -->
+                    <div onclick="flipCard()" class="absolute w-full h-full backface-hidden bg-white border-2 border-slate-200 rounded-2xl shadow-lg flex flex-col items-center justify-center p-8 text-center">
+                        <button onclick="handleSpeakBtn(event)" class="absolute top-4 right-4 p-2 text-slate-400 hover:text-indigo-600 bg-slate-50 hover:bg-indigo-50 rounded-full transition-colors z-20">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+                        </button>
+                        <span class="text-indigo-500 text-sm font-bold uppercase mb-4 tracking-widest">English</span>
+                        <h2 id="card-word" class="text-4xl font-extrabold text-slate-800">Word</h2>
+                        <p class="text-slate-400 mt-6 text-sm">Tap to flip</p>
+                    </div>
+                    <!-- Back -->
+                    <div onclick="flipCard()" class="absolute w-full h-full backface-hidden bg-indigo-50 border-2 border-indigo-200 rounded-2xl shadow-lg flex flex-col items-center justify-center p-8 text-center rotate-y-180">
+                        <span class="text-indigo-500 text-sm font-bold uppercase mb-4 tracking-widest">Russian</span>
+                        <h2 id="card-translation" class="text-3xl font-bold text-slate-800 mb-4">Перевод</h2>
+                        <div id="card-sentence" class="bg-white p-3 rounded border border-indigo-100 text-sm italic text-slate-600 w-full">Sentence</div>
+                    </div>
+                </div>
+            </div>
+            <div class="flex gap-4 mt-8">
+                <button onclick="prevCard()" class="flex-1 bg-white border py-3 rounded-xl font-bold shadow-sm hover:bg-slate-50">Prev</button>
+                <button onclick="nextCard()" class="flex-1 bg-indigo-600 text-white py-3 rounded-xl font-bold shadow-sm hover:bg-indigo-700">Next</button>
+            </div>
+        </section>
+
+        <!-- Tab: Quiz -->
+        <section id="content-quiz" class="tab-content hidden max-w-2xl mx-auto">
+            <div id="quiz-container">
+                <!-- Quiz content injected by JS -->
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        const vocabulary = [
+            { word: "international", root: "Nation", translation: "Международный", sentence: "English is an {international} language.", hint: "nation" },
+            { word: "beautiful", root: "Beauty", translation: "Красивый", sentence: "She was wearing a {beautiful} dress.", hint: "beauty" },
+            { word: "pleasure", root: "Please", translation: "Удовольствие", sentence: "It is a {pleasure} to meet you.", hint: "please" },
+            { word: "traditional", root: "Tradition", translation: "Традиционный", sentence: "We ate {traditional} local food.", hint: "tradition" },
+            { word: "different", root: "Differ", translation: "Другой, различный", sentence: "My sister and I are very {different}.", hint: "differ" },
+            { word: "impressive", root: "Impress", translation: "Впечатляющий", sentence: "The view from the mountain was {impressive}.", hint: "impress" },
+            { word: "famous", root: "Fame", translation: "Знаменитый", sentence: "He wants to be a {famous} actor.", hint: "fame" },
+            { word: "successful", root: "Success", translation: "Успешный", sentence: "She is a {successful} businesswoman.", hint: "success" },
+            { word: "creative", root: "Create", translation: "Творческий", sentence: "You need to be {creative} to write a good story.", hint: "create" },
+            { word: "endless", root: "End", translation: "Бесконечный", sentence: "The road seemed {endless}.", hint: "end" },
+            { word: "appearance", root: "Appear", translation: "Внешность, появление", sentence: "Don't judge a person by their {appearance}.", hint: "appear" },
+            { word: "disappear", root: "Appear", translation: "Исчезать", sentence: "The magician made the rabbit {disappear}.", hint: "appear" },
+            { word: "wonderful", root: "Wonder", translation: "Замечательный", sentence: "We had a {wonderful} time at the party.", hint: "wonder" },
+            { word: "impossible", root: "Possible", translation: "Невозможный", sentence: "It is {impossible} to breathe underwater.", hint: "possible" },
+            { word: "kindness", root: "Kind", translation: "Доброта", sentence: "Thank you for your {kindness}.", hint: "kind" },
+            { word: "unlucky", root: "Luck", translation: "Невезучий", sentence: "He was {unlucky} to lose his keys today.", hint: "luck" },
+            { word: "unfair", root: "Fair", translation: "Несправедливый", sentence: "It's {unfair} that I have to do all the work.", hint: "fair" },
+            { word: "composer", root: "Compose", translation: "Композитор", sentence: "Mozart was a brilliant {composer}.", hint: "compose" },
+            { word: "tasty", root: "Taste", translation: "Вкусный", sentence: "This cake is very {tasty}.", hint: "taste" },
+            { word: "musician", root: "Music", translation: "Музыкант", sentence: "Her brother is a talented {musician}.", hint: "music" },
+            { word: "musical", root: "Music", translation: "Музыкальный", sentence: "She plays three {musical} instruments.", hint: "music" },
+            { word: "combination", root: "Combine", translation: "Комбинация, сочетание", sentence: "Pink is a {combination} of red and white.", hint: "combine" },
+            { word: "scientist", root: "Science", translation: "Ученый", sentence: "The {scientist} discovered a new planet.", hint: "science" },
+            { word: "science", root: "Science", translation: "Наука", sentence: "Biology is my favorite {science} subject.", hint: "science" },
+            { word: "exciting", root: "Excite", translation: "Захватывающий", sentence: "Riding a rollercoaster is an {exciting} experience.", hint: "excite" },
+            { word: "explanation", root: "Explain", translation: "Объяснение", sentence: "The teacher gave a clear {explanation} of the rule.", hint: "explain" },
+            { word: "healthy", root: "Health", translation: "Здоровый", sentence: "Eating vegetables is part of a {healthy} diet.", hint: "health" },
+            { word: "unhealthy", root: "Health", translation: "Нездоровый", sentence: "Fast food is often {unhealthy}.", hint: "health" },
+            { word: "probably", root: "Probable", translation: "Вероятно", sentence: "It will {probably} rain tomorrow.", hint: "probable" },
+            { word: "disapprove", root: "Approve", translation: "Не одобрять", sentence: "My parents {disapprove} of my new haircut.", hint: "approve" },
+            { word: "educational", root: "Educate", translation: "Образовательный", sentence: "We watched an {educational} documentary.", hint: "educate" },
+            { word: "entertainment", root: "Entertain", translation: "Развлечение", sentence: "The hotel provides live {entertainment} in the evenings.", hint: "entertain" },
+            { word: "skillful", root: "Skill", translation: "Умелый, искусный", sentence: "He is a very {skillful} player.", hint: "skill" },
+            { word: "personal", root: "Person", translation: "Личный", sentence: "Please do not read my {personal} diary.", hint: "person" },
+            { word: "development", root: "Develop", translation: "Развитие", sentence: "Reading is good for your brain's {development}.", hint: "develop" },
+            { word: "natural", root: "Nature", translation: "Естественный, природный", sentence: "We prefer products made from {natural} ingredients.", hint: "nature" },
+            { word: "gladly", root: "Glad", translation: "С удовольствием", sentence: "I will {gladly} help you with your homework.", hint: "glad" },
+            { word: "fantastic", root: "Fantasy", translation: "Фантастический", sentence: "We had a {fantastic} holiday in Spain.", hint: "fantasy" },
+            { word: "artist", root: "Art", translation: "Художник", sentence: "Picasso is a famous {artist}.", hint: "art" },
+            { word: "visitor", root: "Visit", translation: "Посетитель", sentence: "The museum had its millionth {visitor} today.", hint: "visit" },
+            { word: "boring", root: "Bore", translation: "Скучный", sentence: "The movie was so {boring} that I fell asleep.", hint: "bore" },
+            { word: "properly", root: "Proper", translation: "Правильно, должным образом", sentence: "Make sure you close the door {properly}.", hint: "proper" },
+            { word: "unfortunately", root: "Fortune", translation: "К сожалению", sentence: "{unfortunately}, I cannot come to your party.", hint: "fortune" },
+            { word: "fortunately", root: "Fortune", translation: "К счастью", sentence: "{fortunately}, no one was hurt in the accident.", hint: "fortune" },
+            { word: "disagree", root: "Agree", translation: "Не соглашаться", sentence: "I strongly {disagree} with your opinion.", hint: "agree" },
+            { word: "imagination", root: "Imagine", translation: "Воображение", sentence: "Children have a very rich {imagination}.", hint: "imagine" },
+            { word: "writer", root: "Write", translation: "Писатель", sentence: "J.K. Rowling is a very successful {writer}.", hint: "write" },
+            { word: "effective", root: "Effect", translation: "Эффективный", sentence: "This medicine is highly {effective}.", hint: "effect" },
+            { word: "quickly", root: "Quick", translation: "Быстро", sentence: "He ran {quickly} to catch the bus.", hint: "quick" },
+            { word: "funny", root: "Fun", translation: "Смешной", sentence: "He told a really {funny} joke.", hint: "fun" },
+            { word: "actually", root: "Actual", translation: "На самом деле", sentence: "I thought it was a dog, but it was {actually} a fox.", hint: "actual" },
+            { word: "exactly", root: "Exact", translation: "Точно", sentence: "That is {exactly} what I meant!", hint: "exact" },
+            { word: "protection", root: "Protect", translation: "Защита", sentence: "Sunglasses offer {protection} for your eyes.", hint: "protect" },
+            { word: "ecological", root: "Ecology", translation: "Экологический", sentence: "Electric cars are an {ecological} choice.", hint: "ecology" },
+            { word: "mice", root: "Mouse", translation: "Мыши (мн.ч.)", sentence: "The cat caught three {mice} in the barn.", hint: "mouse" },
+            { word: "geese", root: "Goose", translation: "Гуси (мн.ч.)", sentence: "Look at the flock of {geese} flying south.", hint: "goose" },
+            { word: "noisy", root: "Noise", translation: "Шумный", sentence: "The classroom was very {noisy} before the teacher arrived.", hint: "noise" },
+            { word: "peaceful", root: "Peace", translation: "Мирный, спокойный", sentence: "The lake is very {peaceful} early in the morning.", hint: "peace" },
+            { word: "unforgettable", root: "Forget", translation: "Незабываемый", sentence: "Our trip to Paris was an {unforgettable} experience.", hint: "forget" },
+            { word: "fifth", root: "Five", translation: "Пятый", sentence: "She finished in {fifth} place in the race.", hint: "five" },
+            { word: "successfully", root: "Success", translation: "Успешно", sentence: "He {successfully} passed all his exams.", hint: "success" },
+            { word: "certainly", root: "Certain", translation: "Конечно, безусловно", sentence: "I will {certainly} let you know when I arrive.", hint: "certain" },
+            { word: "scientific", root: "Science", translation: "Научный", sentence: "They are conducting a {scientific} experiment.", hint: "science" },
+            { word: "physics", root: "Physic", translation: "Физика", sentence: "{physics} helps us understand how the universe works.", hint: "physic" }
+        ].sort((a, b) => a.word.localeCompare(b.word));
+
+        // State Management
+        let currentFlashcardIndex = 0;
+        let shuffledCards = [...vocabulary];
+        let quizQuestions = [];
+        let currentQuizIndex = 0;
+        let quizScore = 0;
+
+        // Navigation
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`content-${tabId}`).classList.remove('hidden');
+            
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-white', 'text-indigo-700');
+                btn.classList.add('text-indigo-100', 'hover:bg-indigo-500');
+            });
+            const activeBtn = document.getElementById(`tab-${tabId}`);
+            activeBtn.classList.remove('text-indigo-100', 'hover:bg-indigo-500');
+            activeBtn.classList.add('bg-white', 'text-indigo-700');
+
+            if (tabId === 'flashcards') updateFlashcard();
+            if (tabId === 'quiz') startNewQuiz();
+        }
+
+        // --- Dictionary Logic ---
+        function renderDictionary(data) {
+            const grid = document.getElementById('dictionary-grid');
+            grid.innerHTML = data.map(item => `
+                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="flex items-center gap-2">
+                            <h3 class="text-xl font-bold text-indigo-900 capitalize">${item.word}</h3>
+                            <button onclick="speak('${item.word}')" class="p-1.5 text-slate-400 hover:text-indigo-600 rounded-full hover:bg-indigo-50 transition-colors">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+                            </button>
+                        </div>
+                        <span class="text-xs font-semibold bg-indigo-50 text-indigo-600 px-2 py-1 rounded-full border border-indigo-100">root: ${item.root.toLowerCase()}</span>
+                    </div>
+                    <p class="text-slate-600 font-medium mb-3">${item.translation}</p>
+                    <div class="bg-slate-50 p-3 rounded-lg text-sm text-slate-700 italic border border-slate-100">
+                        "${item.sentence.replace(/{|}/g, '')}"
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function filterDictionary() {
+            const term = document.getElementById('search-input').value.toLowerCase();
+            const filtered = vocabulary.filter(i => 
+                i.word.toLowerCase().includes(term) || 
+                i.translation.toLowerCase().includes(term)
+            );
+            renderDictionary(filtered);
+        }
+
+        // --- Flashcard Logic ---
+        function updateFlashcard() {
+            const card = shuffledCards[currentFlashcardIndex];
+            document.getElementById('card-word').textContent = card.word;
+            document.getElementById('card-translation').textContent = card.translation;
+            document.getElementById('card-sentence').textContent = card.sentence.replace(/{|}/g, '');
+            document.getElementById('card-counter').textContent = `Card ${currentFlashcardIndex + 1} of ${shuffledCards.length}`;
+            document.getElementById('flashcard-inner').classList.remove('rotate-y-180');
+        }
+
+        function flipCard() {
+            document.getElementById('flashcard-inner').classList.toggle('rotate-y-180');
+        }
+
+        function handleSpeakBtn(event) {
+            event.stopPropagation();
+            const word = shuffledCards[currentFlashcardIndex].word;
+            speak(word);
+        }
+
+        function nextCard() {
+            currentFlashcardIndex = (currentFlashcardIndex + 1) % shuffledCards.length;
+            updateFlashcard();
+        }
+
+        function prevCard() {
+            currentFlashcardIndex = (currentFlashcardIndex - 1 + shuffledCards.length) % shuffledCards.length;
+            updateFlashcard();
+        }
+
+        function shuffleCards() {
+            shuffledCards.sort(() => Math.random() - 0.5);
+            currentFlashcardIndex = 0;
+            updateFlashcard();
+        }
+
+        // --- Quiz Logic ---
+        function startNewQuiz() {
+            quizQuestions = [...vocabulary].sort(() => Math.random() - 0.5);
+            currentQuizIndex = 0;
+            quizScore = 0;
+            renderQuizQuestion();
+        }
+
+        function renderQuizQuestion() {
+            const q = quizQuestions[currentQuizIndex];
+            const parts = q.sentence.split(/{.*?}/);
+            const progress = (currentQuizIndex / quizQuestions.length) * 100;
+
+            const container = document.getElementById('quiz-container');
+            container.innerHTML = `
+                <div class="mb-8">
+                    <div class="flex justify-between text-sm font-semibold text-slate-500 mb-2">
+                        <span>Question ${currentQuizIndex + 1} of ${quizQuestions.length}</span>
+                        <span>Score: ${quizScore}</span>
+                    </div>
+                    <div class="w-full bg-slate-200 rounded-full h-2.5">
+                        <div class="bg-indigo-600 h-2.5 rounded-full transition-all duration-300" style="width: ${progress}%"></div>
+                    </div>
+                </div>
+                <div class="bg-white p-6 sm:p-10 rounded-2xl shadow-sm border border-slate-200">
+                    <h3 class="text-lg font-bold text-slate-800 mb-6 flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-indigo-500"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                        Build the correct word form:
+                    </h3>
+                    <div class="text-xl sm:text-2xl leading-relaxed text-slate-700 mb-8 font-medium">
+                        ${parts[0]}<span id="quiz-blank" class="inline-block border-b-2 border-slate-400 mx-2 w-48 text-center text-indigo-600 px-2 min-h-[1.5em] force-lowercase">____</span>${parts[1] || ''}
+                    </div>
+                    <div class="bg-indigo-50 border border-indigo-100 rounded-lg p-4 mb-8 flex items-center justify-between">
+                        <span class="text-sm font-semibold text-indigo-800">Hint (Root):</span>
+                        <span class="text-lg font-bold text-indigo-600 uppercase tracking-widest bg-white px-4 py-1 rounded border border-indigo-200">${q.hint}</span>
+                    </div>
+                    <div id="quiz-action-area">
+                        <div class="flex flex-col sm:flex-row gap-4">
+                            <input type="text" id="quiz-input" 
+                                placeholder="type word here..." 
+                                autocapitalize="none" 
+                                autocomplete="off"
+                                class="flex-1 px-4 py-3 border-2 border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500 text-lg shadow-inner force-lowercase">
+                            <button onclick="checkQuizAnswer()" class="bg-indigo-600 text-white px-8 py-3 rounded-xl font-bold hover:bg-indigo-700 transition-colors">Check</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            const input = document.getElementById('quiz-input');
+            input.focus();
+            input.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') checkQuizAnswer();
+            });
+        }
+
+        function checkQuizAnswer() {
+            const input = document.getElementById('quiz-input').value.trim().toLowerCase();
+            const q = quizQuestions[currentQuizIndex];
+            const isCorrect = input === q.word.toLowerCase();
+            
+            if (isCorrect) quizScore++;
+            
+            // Здесь тоже гарантируем строчные в отображении
+            document.getElementById('quiz-blank').textContent = q.word.toLowerCase();
+            const area = document.getElementById('quiz-action-area');
+            
+            area.innerHTML = `
+                <div class="p-4 rounded-xl border-2 ${isCorrect ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'}">
+                    <div class="flex items-start justify-between gap-4">
+                        <div class="flex gap-3">
+                            ${isCorrect ? 
+                                '<svg class="w-6 h-6 text-green-500 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>' : 
+                                '<svg class="w-6 h-6 text-red-500 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>'
+                            }
+                            <div>
+                                <h4 class="font-bold ${isCorrect ? 'text-green-800' : 'text-red-800'}">${isCorrect ? 'Excellent!' : 'Correct word is: ' + q.word.toLowerCase()}</h4>
+                                <p class="text-sm mt-1 text-slate-600 italic">Translation: ${q.translation}</p>
+                            </div>
+                        </div>
+                        <button onclick="nextQuizStep()" class="bg-white border border-slate-300 px-5 py-2 rounded-lg font-bold hover:bg-slate-50 shadow-sm shrink-0">Next</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function nextQuizStep() {
+            if (currentQuizIndex + 1 < quizQuestions.length) {
+                currentQuizIndex++;
+                renderQuizQuestion();
+            } else {
+                showQuizResults();
+            }
+        }
+
+        function showQuizResults() {
+            const container = document.getElementById('quiz-container');
+            container.innerHTML = `
+                <div class="bg-white p-8 rounded-2xl shadow-sm border border-slate-200 text-center">
+                    <div class="w-20 h-20 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-indigo-600"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                    </div>
+                    <h2 class="text-3xl font-bold text-slate-800 mb-2">Quiz Complete!</h2>
+                    <p class="text-lg text-slate-600 mb-8">You scored <span class="font-bold text-indigo-600 text-2xl">${quizScore}</span> out of ${quizQuestions.length}</p>
+                    <button onclick="startNewQuiz()" class="bg-indigo-600 text-white px-10 py-3 rounded-xl font-bold hover:bg-indigo-700 transition-colors">Try Again</button>
+                </div>
+            `;
+        }
+
+        // --- Audio ---
+        function speak(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const u = new SpeechSynthesisUtterance(text);
+                u.lang = 'en-US';
+                u.rate = 0.9;
+                window.speechSynthesis.speak(u);
+            }
+        }
+
+        // Initial Load
+        window.onload = () => {
+            renderDictionary(vocabulary);
+        };
+    </script>
+</body>
+</html>
